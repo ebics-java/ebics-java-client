@@ -12,12 +12,15 @@ import javax.crypto.SecretKey;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
 import java.security.Security;
 import java.security.spec.InvalidKeySpecException;
+import java.util.Base64;
 import java.util.Random;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SplitterTest {
@@ -54,6 +57,37 @@ class SplitterTest {
         byte[] b = randomDataArray(50 * ONE_MB);
         Splitter splitter = splitAndVerifyContent(b);
         verifyActualRequestSize(splitter);
+    }
+
+    @Test
+    void testSegmentsContainAllEncryptedBytes() throws NoSuchAlgorithmException, InvalidKeySpecException, EbicsException, IOException {
+        for (int size : new int[] {ONE_KB, ONE_MB, 1500 * ONE_KB, 4 * ONE_MB}) {
+            Splitter splitter = splitUncompressed(size);
+            ByteArrayOutputStream received = new ByteArrayOutputStream();
+            for (int i = 1; i <= splitter.getSegmentNumber(); i++) {
+                received.write(splitter.getContent(i).getContent().readAllBytes());
+            }
+            assertArrayEquals(splitter.getContent(), received.toByteArray());
+        }
+    }
+
+    /** EBICS 3.0.2, chapter 7.1: the recipient concatenates the base64 segments before decoding them. */
+    @Test
+    void testBase64SegmentsCanBeConcatenated() throws NoSuchAlgorithmException, InvalidKeySpecException, EbicsException, IOException {
+        for (int size : new int[] {ONE_KB, ONE_MB, 1500 * ONE_KB, 4 * ONE_MB}) {
+            Splitter splitter = splitUncompressed(size);
+            ByteArrayOutputStream received = new ByteArrayOutputStream();
+            for (int i = 1; i <= splitter.getSegmentNumber(); i++) {
+                received.write(Base64.getEncoder().encode(splitter.getContent(i).getContent().readAllBytes()));
+            }
+            assertArrayEquals(Base64.getEncoder().encode(splitter.getContent()), received.toByteArray());
+        }
+    }
+
+    private Splitter splitUncompressed(int size) throws NoSuchAlgorithmException, InvalidKeySpecException, EbicsException {
+        Splitter splitter = new Splitter(randomDataArray(size));
+        splitter.readInput(false, new SecretKeySpec(secretKey().getEncoded(), "EAS"));
+        return splitter;
     }
 
     private UploadTransferRequestElement prepareActualRequest(Splitter splitter) throws EbicsException {
