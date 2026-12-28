@@ -38,9 +38,10 @@ public class Splitter {
   /**
   * The maximum size of a segment to be put in a request. base64 encoding adds
    * 33% to that, and we need to stay below 1 MB. This is where 700kB comes from,
-   * to make sure we stay below that.
+   * to make sure we stay below that. It is a multiple of 3, so that the base64 text of
+   * the segments can be concatenated and decoded as one block (EBICS 3.0.2, chapter 7.1).
   */
-  private static final int SEGMENT_SIZE = 700000;
+  private static final int SEGMENT_SIZE = 699999;
   /**
    * Constructs a new <code>FileSplitter</code> with a given file.
    * @param input the input byte array
@@ -104,7 +105,7 @@ public class Splitter {
       numSegments ++;
     }
 
-    segmentSize = content.length / numSegments;
+    segmentSize = SEGMENT_SIZE;
   }
 
   /**
