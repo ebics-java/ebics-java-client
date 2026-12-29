@@ -27,6 +27,7 @@ import java.util.Calendar;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.xmlbeans.XmlObject;
 import org.kopi.ebics.client.EbicsUploadParams;
+import org.kopi.ebics.client.User;
 import org.kopi.ebics.exception.EbicsException;
 import org.kopi.ebics.interfaces.ContentFactory;
 import org.kopi.ebics.interfaces.EbicsOrderType;
@@ -132,8 +133,10 @@ public class UploadInitializationRequestElement extends InitializationRequestEle
 
         String digest;
         try {
-            // TODO: check if this is correct
-            digest = Base64.encodeBase64String(MessageDigest.getInstance("SHA-256", "BC").digest(this.userData));
+            // Use the same input as the order signature. The transfer keeps the original bytes.
+            byte[] normalized = User.removeOSSpecificChars(userData);
+            digest = Base64.encodeBase64String(
+                MessageDigest.getInstance("SHA-256", "BC").digest(normalized));
         } catch (NoSuchAlgorithmException | NoSuchProviderException e) {
             throw new EbicsException(e);
         }
