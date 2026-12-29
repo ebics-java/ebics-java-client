@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.security.PrivateKey;
 import java.security.Signature;
 import java.security.cert.CertificateEncodingException;
@@ -505,20 +506,23 @@ public class User implements EbicsUser, Savable {
    * appendix (SSA) combining the RSA algorithm with the EMSA-PKCS1-v1_5 encoding
    * method.
    *
-   * <p> The {@code digest} will be signed with the RSA user signature key using the
-   * {@link Signature} that will be instantiated with the <b>SHA-256</b>
-   * algorithm. This signature is then put in a {@link UserSignature} XML object that
-   * will be sent to the EBICS server.
+   * <p>The input is the original order data.
    */
   @Override
-  public byte[] sign(byte[] digest) throws GeneralSecurityException {
-    return sign(digest, SignatureVersion.A005.getVersion());
+  public byte[] sign(byte[] orderData) throws GeneralSecurityException {
+    return sign(orderData, SignatureVersion.A005.getVersion());
   }
 
   @Override
-  public byte[] sign(byte[] digest, String signatureVersion) throws GeneralSecurityException {
-    Signature signature = SignatureVersion.lookup(signatureVersion).createSignature(a005PrivateKey);
-    signature.update(removeOSSpecificChars(digest));
+  public byte[] sign(byte[] orderData, String signatureVersion) throws GeneralSecurityException {
+    SignatureVersion version = SignatureVersion.lookup(signatureVersion);
+    Signature signature = version.createSignature(a005PrivateKey);
+    byte[] input = removeOSSpecificChars(orderData);
+    if (version == SignatureVersion.A006) {
+      // EBICS 3.0, section 14.1.4.2.5. PSS takes the binary order digest as its message.
+      input = MessageDigest.getInstance("SHA-256").digest(input);
+    }
+    signature.update(input);
     return signature.sign();
   }
 
