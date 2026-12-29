@@ -107,9 +107,7 @@ public class UploadInitializationRequestElement extends InitializationRequestEle
         var orderParamsSchema = StandardOrderParamsType.type;
 
         if (uploadParams.orderParams() != null) {
-            var p = uploadParams.orderParams();
-            orderParamsType = EbicsXmlFactory.createBTUParams(p.serviceName(), p.scope(),
-                p.option(), p.messageName(), p.messageVersion(), p.signatureFlag());
+            orderParamsType = EbicsXmlFactory.createBTUParams(uploadParams.orderParams());
             orderParamsSchema = BTUOrderParamsDocument.type;
         }
 

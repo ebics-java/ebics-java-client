@@ -34,6 +34,8 @@ import org.ebics.s002.SignaturePubKeyOrderDataDocument;
 import org.ebics.s002.SignaturePubKeyOrderDataType;
 import org.ebics.s002.UserSignatureDataDocument;
 import org.ebics.s002.UserSignatureDataSigBookType;
+import org.kopi.ebics.client.EbicsUploadParams.OrderParams;
+import org.kopi.ebics.client.EbicsUploadParams.SignatureMode;
 import org.kopi.ebics.schema.h005.AuthenticationPubKeyInfoType;
 import org.kopi.ebics.schema.h005.BTDParamsType;
 import org.kopi.ebics.schema.h005.BTUOrderParamsDocument;
@@ -905,24 +907,29 @@ public final class EbicsXmlFactory {
 
     public static BTUParamsType createBTUParams(String serviceName, String scope, String option,
         String messageName, String messageVersion, boolean signatureFlag) {
+        return createBTUParams(new OrderParams(serviceName, scope, option, messageName,
+            messageVersion, signatureFlag));
+    }
+
+    public static BTUParamsType createBTUParams(OrderParams params) {
         var type = BTUParamsType.Factory.newInstance();
         var service = type.addNewService();
-        service.setServiceName(serviceName);
-        service.setScope(scope);
-        if (option != null) {
-            service.setServiceOption(option);
+        service.setServiceName(params.serviceName());
+        service.setScope(params.scope());
+        if (params.option() != null) {
+            service.setServiceOption(params.option());
         }
         var msgType = MessageType.Factory.newInstance();
-
-        msgType.setStringValue(messageName);
-        //msgType.setFormat(messageName);
-        if (messageVersion != null) {
-            msgType.setVersion(messageVersion);
+        msgType.setStringValue(params.messageName());
+        if (params.messageVersion() != null) {
+            msgType.setVersion(params.messageVersion());
         }
         service.setMsgName(msgType);
-        if (signatureFlag) {
+        if (params.signatureFlag()) {
             var flag = type.addNewSignatureFlag();
-            flag.setRequestEDS(true);
+            if (params.signatureMode() == SignatureMode.REQUEST_EDS) {
+                flag.setRequestEDS(true);
+            }
         }
         return type;
     }
