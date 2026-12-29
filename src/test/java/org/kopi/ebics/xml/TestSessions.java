@@ -45,7 +45,7 @@ final class TestSessions {
         return element.toPrettyString();
     }
 
-    private static EbicsSession stubSession() throws Exception {
+    static EbicsSession stubSession() throws Exception {
         var session = mock(EbicsSession.class, RETURNS_DEEP_STUBS);
         when(session.getBankID()).thenReturn("EBICSHOST");
         when(session.getProduct().getLanguage()).thenReturn("de");
